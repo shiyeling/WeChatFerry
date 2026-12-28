@@ -1,6 +1,7 @@
 package com.wechat.ferry.config;
 
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.ViewControllerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -28,5 +29,15 @@ public class WebConfig implements WebMvcConfigurer {
             // 添加资路径
             .addResourceLocations("classpath:/templates/");
         WebMvcConfigurer.super.addResourceHandlers(registry);
+    }
+
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        registry.addMapping("/**")
+            .allowedOriginPatterns("*")          // 或具体域名
+            .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")  // ← 这里必须包含 PUT
+            .allowedHeaders("*")
+            .allowCredentials(true)
+            .maxAge(3600);
     }
 }

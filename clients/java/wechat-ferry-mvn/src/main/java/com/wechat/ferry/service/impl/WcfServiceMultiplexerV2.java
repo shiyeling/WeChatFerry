@@ -27,9 +27,9 @@ import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -45,9 +45,9 @@ public class WcfServiceMultiplexerV2 {
     @Resource
     private WeChatFerryProperties weChatFerryProperties;
 
-    private final Map<String, RemoteWcfBotLocator> registeredBots = new HashMap<>();
+    private final Map<String, RemoteWcfBotLocator> registeredBots = new ConcurrentHashMap<>();
 
-    private final Map<String, WeChatDllService> wcfRobotClients = new HashMap<>();
+    private final Map<String, WeChatDllService> wcfRobotClients = new ConcurrentHashMap<>();
 
     public WcfServiceMultiplexerV2() {
         // 初始化 WebClient，可以设置基础URL或默认头等

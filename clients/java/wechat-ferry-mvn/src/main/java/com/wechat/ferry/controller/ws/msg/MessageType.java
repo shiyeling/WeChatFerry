@@ -5,5 +5,8 @@ public enum MessageType {
     PONG,
     CMD,
     SR,
-    PLAYER_LIST;
+    PLAYER_LIST,
+    STATUS_QUERY,
+    STATUS_RESULT,
+    ERROR;
 }
