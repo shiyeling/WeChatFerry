@@ -1,9 +1,9 @@
 # WeChatFerry SDK / DLL 接口说明
 
-> 目标微信版本：`3.9.12.51`（Windows x64）  
-> 接口文件：`sdk.dll`  
-> 接口文档版本：v2（`GetScreenshot` 返回 Base64 PNG，不再返回临时文件路径）  
-> 配套文件：`spy.dll`、`spy_debug.dll`、`DISCLAIMER.md`、`.license_accepted.flag`  
+> 目标微信版本：`3.9.12.51`（Windows x64）<br>
+> 接口文件：`sdk.dll`<br>
+> 接口文档版本：v2（`GetScreenshot` 返回 Base64 PNG，不再返回临时文件路径）<br>
+> 配套文件：`spy.dll`、`spy_debug.dll`、`DISCLAIMER.md`、`.license_accepted.flag`
 > 适用对象：`weizhu-robot-client` 及其他本机调用方
 
 ## 1. 总体结构
