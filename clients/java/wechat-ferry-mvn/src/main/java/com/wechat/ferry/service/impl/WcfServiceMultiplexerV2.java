@@ -27,8 +27,11 @@ import java.io.InputStream;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.TimeUnit;
 
@@ -100,6 +103,10 @@ public class WcfServiceMultiplexerV2 {
 
     public boolean isBotOnline(String token) {
         return registeredBots.containsKey(token);
+    }
+
+    public Set<String> getRegisteredBotTokens() {
+        return Collections.unmodifiableSet(new HashSet<>(registeredBots.keySet()));
     }
 
     public void registerBotLocation(String token, String host, int cmdPort, int helperPort) {

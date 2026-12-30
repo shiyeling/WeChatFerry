@@ -4,6 +4,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.google.common.base.Preconditions;
+import com.wechat.ferry.controller.ws.dto.RobotConnectionSnapshot;
 import com.wechat.ferry.controller.ws.dto.RobotStatus;
 import com.wechat.ferry.controller.ws.dto.RobotStatusView;
 import com.wechat.ferry.controller.ws.msg.WzWebSocketMessage;
@@ -16,6 +17,9 @@ import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static com.wechat.ferry.controller.ws.AuthHandshakeInterceptor.CLIENT_TOKEN;
@@ -28,6 +32,8 @@ import static com.wechat.ferry.controller.ws.AuthHandshakeInterceptor.CLIENT_TOK
 public class WebSocketSessionManager {
 
     private static final CloseStatus SESSION_REPLACED = new CloseStatus(4009, "SESSION_REPLACED");
+    public static final CloseStatus V1_CONNECTION_REGISTERED =
+        new CloseStatus(4409, "V1_CONNECTION_REGISTERED");
 
     private final ObjectMapper objectMapper = new ObjectMapper().registerModule(new JavaTimeModule());
 
@@ -103,6 +109,44 @@ public class WebSocketSessionManager {
         }
         ClientConnection connection = tokenConnectionMap.get(token);
         return toView(connection, isActive(connection));
+    }
+
+    /**
+     * 返回所有当前活动的机器人连接，供管理页面汇总展示。
+     */
+    public List<RobotConnectionSnapshot> getAllRobotStatuses() {
+        List<RobotConnectionSnapshot> snapshots = new ArrayList<>();
+        for (ClientConnection connection : tokenConnectionMap.values()) {
+            if (isActive(connection)) {
+                snapshots.add(new RobotConnectionSnapshot(connection.token, toView(connection, true)));
+            }
+        }
+        snapshots.sort(Comparator.comparing(
+            snapshot -> snapshot.getStatus().getConnectedAt(),
+            Comparator.nullsLast(Comparator.reverseOrder())));
+        return snapshots;
+    }
+
+    /**
+     * 主动断开某个 Token 当前的活动连接。
+     */
+    public boolean disconnectToken(String token, CloseStatus closeStatus) {
+        if (StringUtils.isBlank(token)) {
+            return false;
+        }
+        ClientConnection removed;
+        synchronized (lifecycleLock) {
+            removed = tokenConnectionMap.remove(token);
+            if (removed != null) {
+                sessionConnectionMap.remove(removed.sessionId, removed);
+            }
+        }
+        if (removed == null) {
+            return false;
+        }
+        closeQuietly(removed.session, closeStatus == null ? CloseStatus.NORMAL : closeStatus);
+        log.info("Disconnected WebSocket session {} for token {}", removed.sessionId, maskToken(token));
+        return true;
     }
 
     public boolean isCurrentSession(WebSocketSession session) {
@@ -221,6 +265,7 @@ public class WebSocketSessionManager {
             .statusReported(reported)
             .wxRunning(reported && status.isWxStarted())
             .wxOnline(reported && status.isLoggedIn())
+            .loginMode(reported ? defaultString(status.getLoginMode()) : "")
             .wxStartError(reported ? defaultString(status.getWxStartError()) : "")
             .weChatUid(reported ? defaultString(status.getWeChatUid()) : "")
             .weChatNickname(reported ? defaultString(status.getWeChatNickname()) : "")
@@ -262,6 +307,17 @@ public class WebSocketSessionManager {
         } catch (Exception e) {
             log.debug("Failed to close WebSocket session {}: {}", session.getId(), e.getMessage());
         }
+    }
+
+    private String maskToken(String token) {
+        if (StringUtils.isBlank(token)) {
+            return "****";
+        }
+        String value = token.trim();
+        if (value.length() <= 6) {
+            return value.charAt(0) + "****" + value.charAt(value.length() - 1);
+        }
+        return value.substring(0, 4) + "****" + value.substring(value.length() - 4);
     }
 
     private static final class ClientConnection {

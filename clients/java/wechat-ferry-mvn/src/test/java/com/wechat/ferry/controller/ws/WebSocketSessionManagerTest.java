@@ -8,6 +8,7 @@ import org.springframework.web.socket.CloseStatus;
 import org.springframework.web.socket.WebSocketSession;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -75,6 +76,31 @@ class WebSocketSessionManagerTest {
         RobotStatusView status = manager.getRobotStatusByToken("token-a");
         assertThat(status.isClientOnline()).isTrue();
         assertThat(manager.isCurrentSession(newSession)).isTrue();
+    }
+
+    @Test
+    void listsAllActiveConnectionsAndCanDisconnectOneToken() throws Exception {
+        WebSocketSessionManager manager = new WebSocketSessionManager();
+        WebSocketSession sessionA = mockSession("session-a", "token-a", new AtomicBoolean(true));
+        WebSocketSession sessionB = mockSession("session-b", "token-b", new AtomicBoolean(true));
+        manager.addSession("token-a", sessionA);
+        manager.addSession("token-b", sessionB);
+        manager.updateRobotStatus(sessionA, status(true, true));
+
+        List<com.wechat.ferry.controller.ws.dto.RobotConnectionSnapshot> snapshots = manager.getAllRobotStatuses();
+
+        assertThat(snapshots).hasSize(2);
+        assertThat(snapshots).extracting("token").containsExactlyInAnyOrder("token-a", "token-b");
+
+        boolean disconnected = manager.disconnectToken("token-a", new CloseStatus(4403, "TOKEN_DISABLED"));
+
+        assertThat(disconnected).isTrue();
+        ArgumentCaptor<CloseStatus> closeStatus = ArgumentCaptor.forClass(CloseStatus.class);
+        verify(sessionA).close(closeStatus.capture());
+        assertThat(closeStatus.getValue().getCode()).isEqualTo(4403);
+        assertThat(manager.getRobotStatusByToken("token-a").isClientOnline()).isFalse();
+        assertThat(manager.getRobotStatusByToken("token-b").isClientOnline()).isTrue();
+        assertThat(manager.getAllRobotStatuses()).hasSize(1);
     }
 
     private WebSocketSession mockSession(String sessionId, String token, AtomicBoolean open) throws Exception {

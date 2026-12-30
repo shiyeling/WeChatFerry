@@ -7,6 +7,11 @@ public class RobotStatus {
     boolean wxStarted;
     String wxStartError;
     boolean loggedIn;
+
+    /**
+     * 登录页面模式，由支持 wechat.login.status 能力的 v1 客户端上报。
+     */
+    String loginMode;
     String weChatUid;
     String weChatNickname;
 

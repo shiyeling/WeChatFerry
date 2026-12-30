@@ -39,4 +39,10 @@ public class WxPpWcfLoginInfoResp {
     @ApiModelProperty(value = "文件/图片等父路径")
     private String homePath;
 
+    /**
+     * v1 客户端上报的登录页面模式。旧协议未提供时为空。
+     */
+    @ApiModelProperty(value = "登录页面模式")
+    private String loginMode;
+
 }

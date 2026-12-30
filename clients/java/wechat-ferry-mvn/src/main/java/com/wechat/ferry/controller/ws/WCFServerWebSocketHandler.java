@@ -14,6 +14,7 @@ import com.wechat.ferry.controller.ws.msg.RobotStatusQuery;
 import com.wechat.ferry.controller.ws.msg.RobotStatusResult;
 import com.wechat.ferry.controller.ws.msg.WebSocketErrorMessage;
 import com.wechat.ferry.controller.ws.msg.cmd.WzCmdMessage;
+import com.wechat.ferry.control.connection.RobotControlConnectionRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.stereotype.Component;
@@ -36,10 +37,13 @@ import static com.wechat.ferry.controller.ws.AuthHandshakeInterceptor.CLIENT_TOK
 public class WCFServerWebSocketHandler extends TextWebSocketHandler {
 
     private final WebSocketSessionManager sessionManager;
+    private final RobotControlConnectionRegistry controlConnectionRegistry;
     private final ObjectMapper objectMapper;
 
-    public WCFServerWebSocketHandler(WebSocketSessionManager sessionManager) {
+    public WCFServerWebSocketHandler(WebSocketSessionManager sessionManager,
+                                     RobotControlConnectionRegistry controlConnectionRegistry) {
         this.sessionManager = sessionManager;
+        this.controlConnectionRegistry = controlConnectionRegistry;
         this.objectMapper = new ObjectMapper()
             .registerModule(new JavaTimeModule())
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -55,9 +59,19 @@ public class WCFServerWebSocketHandler extends TextWebSocketHandler {
             session.close(CloseStatus.POLICY_VIOLATION);
             return;
         }
+        if (controlConnectionRegistry.getActiveReadyConnectionByToken(clientToken) != null) {
+            log.info("Rejecting legacy WebSocket session {} because v1 connection owns its token",
+                session.getId());
+            session.close(WebSocketSessionManager.V1_CONNECTION_REGISTERED);
+            return;
+        }
 
         log.info("Robot WebSocket connected: session={}", session.getId());
         sessionManager.addSession(clientToken, session);
+        if (controlConnectionRegistry.getActiveReadyConnectionByToken(clientToken) != null) {
+            log.info("Removing legacy WebSocket session {} after a concurrent v1 registration", session.getId());
+            sessionManager.disconnectToken(clientToken, WebSocketSessionManager.V1_CONNECTION_REGISTERED);
+        }
     }
 
     @Override

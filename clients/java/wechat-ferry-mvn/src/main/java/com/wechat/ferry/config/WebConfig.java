@@ -17,8 +17,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addViewControllers(ViewControllerRegistry registry) {
-        // 将根路径 "/" 的请求重定向到 "/index.html"
-        registry.addViewController("/").setViewName("forward:/index.html");
+        registry.addRedirectViewController("/", "/robot-status.html");
+        registry.addRedirectViewController("/robot-status", "/robot-status.html");
+        registry.addRedirectViewController("/token-management", "/token-management.html");
         WebMvcConfigurer.super.addViewControllers(registry);
     }
 

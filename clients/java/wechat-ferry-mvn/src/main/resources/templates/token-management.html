@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Token 管理 - WeChat Ferry 主控台</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-soft: #f8fafc;
+      --text: #172033;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2864dc;
+      --primary-soft: #eaf1ff;
+      --success: #157f52;
+      --success-soft: #e8f7ef;
+      --warning: #a15c00;
+      --warning-soft: #fff4df;
+      --danger: #b42318;
+      --danger-soft: #fdecea;
+      --shadow: 0 8px 30px rgba(30, 45, 80, .08);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 8% 0%, rgba(40, 100, 220, .11), transparent 30%),
+        var(--bg);
+      font-family: "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+      font-size: 14px;
+    }
+    button, input, textarea, select { font: inherit; }
+    a { color: inherit; text-decoration: none; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      min-height: 68px;
+      padding: 0 32px;
+      border-bottom: 1px solid rgba(226, 232, 240, .9);
+      background: rgba(255, 255, 255, .92);
+      backdrop-filter: blur(12px);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-size: 17px; font-weight: 700; }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      color: #fff;
+      background: linear-gradient(145deg, #3478f6, #1749ad);
+      box-shadow: 0 6px 18px rgba(40, 100, 220, .28);
+    }
+    .nav { display: flex; align-items: center; gap: 6px; }
+    .nav a {
+      padding: 9px 14px;
+      border-radius: 10px;
+      color: var(--muted);
+      font-weight: 600;
+      transition: .18s ease;
+    }
+    .nav a:hover, .nav a.active { color: var(--primary); background: var(--primary-soft); }
+
+    main { max-width: 1440px; margin: 0 auto; padding: 28px 32px 48px; }
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 22px; }
+    h1 { margin: 0 0 8px; font-size: 28px; letter-spacing: -.4px; }
+    .subtitle { margin: 0; color: var(--muted); line-height: 1.6; }
+
+    .alert {
+      display: none;
+      margin-bottom: 18px;
+      padding: 13px 16px;
+      border: 1px solid #f0c48c;
+      border-radius: 12px;
+      color: #7c4300;
+      background: var(--warning-soft);
+      line-height: 1.55;
+    }
+    .alert.show { display: block; }
+    .alert.error { color: var(--danger); border-color: #f2b8b2; background: var(--danger-soft); }
+    .alert.success { color: var(--success); border-color: #a8ddc0; background: var(--success-soft); }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      padding: 18px 20px;
+      border: 1px solid rgba(226, 232, 240, .86);
+      border-radius: 15px;
+      background: var(--surface);
+      box-shadow: 0 4px 18px rgba(30, 45, 80, .045);
+    }
+    .stat-label { color: var(--muted); font-size: 13px; }
+    .stat-value { margin-top: 8px; font-size: 27px; font-weight: 750; letter-spacing: -.5px; }
+
+    .grid { display: grid; grid-template-columns: minmax(310px, 390px) minmax(0, 1fr); align-items: start; gap: 20px; }
+    .panel {
+      overflow: hidden;
+      border: 1px solid rgba(226, 232, 240, .9);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow);
+    }
+    .panel-head { padding: 19px 20px 15px; border-bottom: 1px solid var(--border); }
+    .panel-title { margin: 0 0 5px; font-size: 17px; }
+    .panel-desc { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
+
+    .form-body { padding: 20px; }
+    .field { margin-bottom: 17px; }
+    .field label { display: block; margin-bottom: 7px; color: #334155; font-size: 13px; font-weight: 650; }
+    .required { color: var(--danger); }
+    .hint { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    input, textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      outline: none;
+      color: var(--text);
+      background: #fff;
+      transition: .18s ease;
+    }
+    input { height: 42px; padding: 0 12px; }
+    textarea { min-height: 84px; padding: 10px 12px; resize: vertical; }
+    input:focus, textarea:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(40, 100, 220, .11); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 40px;
+      padding: 0 15px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      background: var(--surface);
+      cursor: pointer;
+      font-weight: 650;
+      transition: .18s ease;
+    }
+    .btn:hover { border-color: #bfcbe0; box-shadow: 0 4px 12px rgba(30, 45, 80, .08); }
+    .btn.primary { width: 100%; color: #fff; border-color: var(--primary); background: var(--primary); }
+    .btn.primary:hover { background: #1d55c4; }
+    .btn.danger { color: var(--danger); border-color: #f2c0ba; background: #fff; }
+    .btn.danger:hover { background: var(--danger-soft); }
+    .btn.small { min-height: 33px; padding: 0 11px; font-size: 12px; }
+    .btn:disabled { opacity: .5; cursor: not-allowed; }
+
+    .created-box {
+      display: none;
+      margin: 0 20px 20px;
+      padding: 14px;
+      border: 1px solid #a8ddc0;
+      border-radius: 12px;
+      background: var(--success-soft);
+    }
+    .created-box.show { display: block; }
+    .created-title { margin-bottom: 8px; color: var(--success); font-weight: 700; }
+    .raw-token {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 10px;
+      border: 1px solid #b9dfca;
+      border-radius: 9px;
+      background: #fff;
+    }
+    .raw-token code {
+      flex: 1;
+      overflow-wrap: anywhere;
+      color: #165e43;
+      font-family: Consolas, "SFMono-Regular", monospace;
+      font-size: 12px;
+    }
+    .created-hint { margin-top: 8px; color: #39715a; font-size: 12px; line-height: 1.45; }
+
+    .list-toolbar { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--border); background: var(--surface-soft); }
+    .search-wrap { position: relative; flex: 1; max-width: 460px; }
+    .search-icon { position: absolute; left: 13px; top: 50%; color: #94a3b8; transform: translateY(-50%); }
+    .search-wrap input { padding-left: 37px; }
+    .list-toolbar select { width: 160px; height: 42px; padding: 0 10px; border: 1px solid var(--border); border-radius: 10px; background: #fff; outline: none; }
+    .result-count { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+
+    .table-scroll { overflow-x: auto; }
+    table { width: 100%; min-width: 920px; border-collapse: collapse; }
+    th {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      color: var(--muted);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: left;
+      white-space: nowrap;
+    }
+    td { padding: 15px 16px; border-bottom: 1px solid #edf1f7; vertical-align: top; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover { background: #fbfdff; }
+    .primary-text { font-weight: 700; color: #1d2a44; }
+    .secondary-text { margin-top: 5px; color: var(--muted); font-size: 12px; line-height: 1.45; }
+    .mono { font-family: Consolas, "SFMono-Regular", monospace; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 650;
+      white-space: nowrap;
+    }
+    .badge::before { width: 6px; height: 6px; border-radius: 50%; background: currentColor; content: ""; }
+    .badge.success { color: var(--success); background: var(--success-soft); }
+    .badge.warning { color: var(--warning); background: var(--warning-soft); }
+    .badge.danger { color: var(--danger); background: var(--danger-soft); }
+    .empty, .loading { padding: 56px 20px; color: var(--muted); text-align: center; }
+    .spinner {
+      width: 28px;
+      height: 28px;
+      margin: 0 auto 12px;
+      border: 3px solid #dbe4f0;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    @media (max-width: 1100px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 800px) {
+      .topbar { align-items: flex-start; padding: 14px 18px; flex-direction: column; gap: 8px; }
+      .nav { width: 100%; overflow-x: auto; }
+      main { padding: 22px 16px 36px; }
+      .page-head { align-items: flex-start; flex-direction: column; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .list-toolbar { align-items: stretch; flex-direction: column; }
+      .search-wrap { max-width: none; }
+      .list-toolbar select { width: 100%; }
+      .result-count { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/robot-status">
+      <span class="brand-mark">WF</span>
+      <span>微信助手主控台</span>
+    </a>
+    <nav class="nav" aria-label="主导航">
+      <a href="/robot-status">机器人状态</a>
+      <a class="active" href="/token-management">Token 管理</a>
+    </nav>
+  </header>
+
+  <main>
+    <div class="page-head">
+      <div>
+        <h1>Token 管理</h1>
+        <p class="subtitle">在 MongoDB 中维护微信助手客户端使用的 Token、名称、备注和到期时间。</p>
+      </div>
+    </div>
+
+    <div class="alert" id="pageAlert" role="status"></div>
+
+    <section class="stats" aria-label="Token 概览">
+      <div class="stat">
+        <div class="stat-label">Token 总数</div>
+        <div class="stat-value" id="statTotal">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">当前可用</div>
+        <div class="stat-value" id="statActive">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">已禁用</div>
+        <div class="stat-value" id="statDisabled">—</div>
+      </div>
+      <div class="stat">
+        <div class="stat-label">已过期</div>
+        <div class="stat-value" id="statExpired">—</div>
+      </div>
+    </section>
+
+    <div class="grid">
+      <section class="panel">
+        <div class="panel-head">
+          <h2 class="panel-title">新增 Token</h2>
+          <p class="panel-desc">Token 值留空时由服务端安全生成；也可以录入客户端已有的 Token。</p>
+        </div>
+        <form class="form-body" id="createForm">
+          <div class="field">
+            <label for="tokenName">名称 <span class="required">*</span></label>
+            <input id="tokenName" name="name" maxlength="100" required placeholder="例如：客服机器人一号">
+          </div>
+          <div class="field">
+            <label for="tokenRemark">备注</label>
+            <textarea id="tokenRemark" name="remark" maxlength="500" placeholder="使用单位、绑定机器人或用途说明"></textarea>
+          </div>
+          <div class="field">
+            <label for="expectedAccountWxid">绑定微信 wxid</label>
+            <input id="expectedAccountWxid" name="expectedAccountWxid" maxlength="128" autocomplete="off" placeholder="可选，例如 wxid_robot_account">
+            <div class="hint">可选。填写后，v1 客户端登录时会校验实际微信账号；留空表示不绑定。</div>
+          </div>
+          <div class="field">
+            <label for="tokenValue">Token 值</label>
+            <input id="tokenValue" name="token" maxlength="256" autocomplete="off" placeholder="留空自动生成">
+            <div class="hint">手工录入时不能包含空格；同一个 Token 只能创建一次。</div>
+          </div>
+          <div class="field">
+            <label for="expiresAt">到期时间</label>
+            <input id="expiresAt" name="expiresAt" type="datetime-local">
+            <div class="hint">留空表示永久有效。使用当前浏览器所在时区填写。</div>
+          </div>
+          <button class="btn primary" id="createBtn" type="submit">创建 Token</button>
+        </form>
+        <div class="created-box" id="createdBox">
+          <div class="created-title">Token 创建成功</div>
+          <div class="raw-token">
+            <code id="rawTokenText"></code>
+            <button class="btn small" id="copyTokenBtn" type="button">复制</button>
+          </div>
+          <div class="created-hint">完整 Token 仅在此处展示，列表会根据安全策略脱敏。请及时复制并配置到客户端。</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="list-toolbar">
+          <div class="search-wrap">
+            <span class="search-icon">⌕</span>
+            <input id="searchInput" type="search" placeholder="搜索名称、备注或脱敏 Token" autocomplete="off">
+          </div>
+          <select id="statusFilter" aria-label="状态筛选">
+            <option value="all">全部状态</option>
+            <option value="ACTIVE">可用</option>
+            <option value="DISABLED">已禁用</option>
+            <option value="EXPIRED">已过期</option>
+          </select>
+          <span class="result-count" id="resultCount">共 0 条</span>
+        </div>
+
+        <div id="loadingBox" class="loading">
+          <div class="spinner"></div>
+          正在读取 Token 列表…
+        </div>
+        <div id="tableContainer" class="table-scroll" hidden>
+          <table>
+            <thead>
+            <tr>
+              <th>名称 / 备注</th>
+              <th>Token</th>
+              <th>状态</th>
+              <th>到期时间</th>
+              <th>创建时间</th>
+              <th>操作</th>
+            </tr>
+            </thead>
+            <tbody id="tokenTableBody"></tbody>
+          </table>
+          <div id="emptyBox" class="empty" hidden>没有符合条件的 Token</div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const state = { tokens: [], loading: false };
+    const elements = {
+      pageAlert: document.getElementById('pageAlert'),
+      statTotal: document.getElementById('statTotal'),
+      statActive: document.getElementById('statActive'),
+      statDisabled: document.getElementById('statDisabled'),
+      statExpired: document.getElementById('statExpired'),
+      createForm: document.getElementById('createForm'),
+      createBtn: document.getElementById('createBtn'),
+      tokenName: document.getElementById('tokenName'),
+      tokenRemark: document.getElementById('tokenRemark'),
+      expectedAccountWxid: document.getElementById('expectedAccountWxid'),
+      tokenValue: document.getElementById('tokenValue'),
+      expiresAt: document.getElementById('expiresAt'),
+      createdBox: document.getElementById('createdBox'),
+      rawTokenText: document.getElementById('rawTokenText'),
+      copyTokenBtn: document.getElementById('copyTokenBtn'),
+      searchInput: document.getElementById('searchInput'),
+      statusFilter: document.getElementById('statusFilter'),
+      resultCount: document.getElementById('resultCount'),
+      loadingBox: document.getElementById('loadingBox'),
+      tableContainer: document.getElementById('tableContainer'),
+      tokenTableBody: document.getElementById('tokenTableBody'),
+      emptyBox: document.getElementById('emptyBox')
+    };
+
+    function esc(value) {
+      return String(value == null ? '' : value)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showAlert(message, type = '') {
+      elements.pageAlert.className = 'alert show' + (type ? ' ' + type : '');
+      elements.pageAlert.textContent = message;
+    }
+
+    function hideAlert() {
+      elements.pageAlert.className = 'alert';
+      elements.pageAlert.textContent = '';
+    }
+
+    function formatDate(value, emptyText = '—') {
+      if (!value) return emptyText;
+      const date = new Date(value);
+      if (Number.isNaN(date.getTime())) return emptyText;
+      return new Intl.DateTimeFormat('zh-CN', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      }).format(date);
+    }
+
+    function expiryNote(token) {
+      if (token.status === 'DISABLED') return '已禁用';
+      if (!token.expiresAt) return '永久有效';
+      const diff = new Date(token.expiresAt).getTime() - Date.now();
+      if (diff <= 0) return '已到期';
+      const days = Math.ceil(diff / 86400000);
+      return days === 1 ? '剩余不足 1 天' : '剩余 ' + days + ' 天';
+    }
+
+    function statusBadge(status) {
+      if (status === 'ACTIVE') return '<span class="badge success">可用</span>';
+      if (status === 'DISABLED') return '<span class="badge danger">已禁用</span>';
+      return '<span class="badge warning">已过期</span>';
+    }
+
+    function renderStats() {
+      const counts = { ACTIVE: 0, DISABLED: 0, EXPIRED: 0 };
+      state.tokens.forEach(token => { if (counts[token.status] != null) counts[token.status] += 1; });
+      elements.statTotal.textContent = state.tokens.length;
+      elements.statActive.textContent = counts.ACTIVE;
+      elements.statDisabled.textContent = counts.DISABLED;
+      elements.statExpired.textContent = counts.EXPIRED;
+    }
+
+    function renderTokens() {
+      const keyword = elements.searchInput.value.trim().toLowerCase();
+      const filter = elements.statusFilter.value;
+      const tokens = state.tokens.filter(token => {
+        const haystack = [token.name, token.remark, token.expectedAccountWxid, token.tokenMasked].join(' ').toLowerCase();
+        return (!keyword || haystack.includes(keyword)) && (filter === 'all' || token.status === filter);
+      });
+
+      elements.resultCount.textContent = '显示 ' + tokens.length + ' / 共 ' + state.tokens.length + ' 条';
+      elements.loadingBox.hidden = true;
+      elements.tableContainer.hidden = false;
+      elements.emptyBox.hidden = tokens.length !== 0;
+      elements.tokenTableBody.innerHTML = tokens.map(token => {
+        const canDisable = token.enabled && token.status === 'ACTIVE' && token.id;
+        const action = canDisable
+          ? '<button class="btn danger small disable-btn" type="button" data-id="' + esc(token.id) + '" data-name="' + esc(token.name) + '">禁用</button>'
+          : '<span class="secondary-text">—</span>';
+        return `
+          <tr>
+            <td>
+              <div class="primary-text">${esc(token.name)}</div>
+              <div class="secondary-text">${token.expectedAccountWxid ? '绑定账号：' + esc(token.expectedAccountWxid) : '未绑定微信账号'}</div>
+              <div class="secondary-text">${token.remark ? esc(token.remark) : '无备注'}</div>
+            </td>
+            <td>
+              <div class="mono primary-text">${esc(token.tokenMasked)}</div>
+              <div class="secondary-text">完整值不在此列表展示</div>
+            </td>
+            <td><div class="badges">${statusBadge(token.status)}</div></td>
+            <td>
+              <div class="primary-text">${esc(formatDate(token.expiresAt, '永久有效'))}</div>
+              <div class="secondary-text">${esc(expiryNote(token))}</div>
+            </td>
+            <td>
+              <div>${esc(formatDate(token.createdAt))}</div>
+              <div class="secondary-text">${token.disabledAt ? '禁用时间：' + esc(formatDate(token.disabledAt)) : ''}</div>
+            </td>
+            <td>${action}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    async function loadTokens() {
+      if (state.loading) return;
+      state.loading = true;
+      if (!state.tokens.length) {
+        elements.loadingBox.hidden = false;
+        elements.tableContainer.hidden = true;
+      }
+      try {
+        const response = await fetch('/api/admin/tokens', { cache: 'no-store' });
+        const payload = await response.json();
+        if (!response.ok || String(payload.code) !== '200') {
+          throw new Error(payload.msg || '读取 Token 列表失败');
+        }
+        state.tokens = Array.isArray(payload.data) ? payload.data : [];
+        renderStats();
+        renderTokens();
+      } catch (error) {
+        showAlert('无法读取 Token 列表：' + error.message, 'error');
+        if (!state.tokens.length) {
+          elements.loadingBox.hidden = true;
+          elements.tableContainer.hidden = true;
+        }
+      } finally {
+        state.loading = false;
+      }
+    }
+
+    async function createToken(event) {
+      event.preventDefault();
+      hideAlert();
+      const name = elements.tokenName.value.trim();
+      if (!name) {
+        showAlert('请填写 Token 名称', 'error');
+        elements.tokenName.focus();
+        return;
+      }
+
+      const expiresValue = elements.expiresAt.value;
+      let expiresAt = null;
+      if (expiresValue) {
+        const parsed = new Date(expiresValue);
+        if (Number.isNaN(parsed.getTime())) {
+          showAlert('到期时间格式不正确', 'error');
+          return;
+        }
+        if (parsed.getTime() <= Date.now()) {
+          showAlert('到期时间必须晚于当前时间', 'error');
+          return;
+        }
+        expiresAt = parsed.toISOString();
+      }
+
+      const body = {
+        name,
+        remark: elements.tokenRemark.value.trim() || null,
+        expectedAccountWxid: elements.expectedAccountWxid.value.trim() || null,
+        token: elements.tokenValue.value.trim() || null,
+        expiresAt
+      };
+
+      elements.createBtn.disabled = true;
+      elements.createBtn.textContent = '正在创建…';
+      try {
+        const response = await fetch('/api/admin/tokens', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const payload = await response.json();
+        if (!response.ok || String(payload.code) !== '200') {
+          throw new Error(payload.msg || '创建 Token 失败');
+        }
+        elements.rawTokenText.textContent = payload.data.rawToken;
+        elements.createdBox.classList.add('show');
+        showAlert('Token“' + payload.data.token.name + '”已创建', 'success');
+        elements.createForm.reset();
+        await loadTokens();
+      } catch (error) {
+        showAlert('创建 Token 失败：' + error.message, 'error');
+      } finally {
+        elements.createBtn.disabled = false;
+        elements.createBtn.textContent = '创建 Token';
+      }
+    }
+
+    async function disableToken(id, name) {
+      if (!window.confirm('确认禁用 Token“' + name + '”？禁用后对应客户端连接会立即断开，且不能重新连接。')) {
+        return;
+      }
+      hideAlert();
+      const button = document.querySelector('.disable-btn[data-id="' + CSS.escape(id) + '"]');
+      if (button) {
+        button.disabled = true;
+        button.textContent = '处理中…';
+      }
+      try {
+        const response = await fetch('/api/admin/tokens/' + encodeURIComponent(id) + '/disable', { method: 'POST' });
+        const payload = await response.json();
+        if (!response.ok || String(payload.code) !== '200') {
+          throw new Error(payload.msg || '禁用 Token 失败');
+        }
+        showAlert('Token“' + name + '”已禁用，相关活动连接已断开', 'success');
+        await loadTokens();
+      } catch (error) {
+        showAlert('禁用 Token 失败：' + error.message, 'error');
+        if (button) {
+          button.disabled = false;
+          button.textContent = '禁用';
+        }
+      }
+    }
+
+    elements.createForm.addEventListener('submit', createToken);
+    elements.searchInput.addEventListener('input', renderTokens);
+    elements.statusFilter.addEventListener('change', renderTokens);
+    elements.tokenTableBody.addEventListener('click', event => {
+      const button = event.target.closest('.disable-btn');
+      if (button) disableToken(button.dataset.id, button.dataset.name);
+    });
+    elements.copyTokenBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(elements.rawTokenText.textContent);
+        elements.copyTokenBtn.textContent = '已复制';
+        setTimeout(() => { elements.copyTokenBtn.textContent = '复制'; }, 1500);
+      } catch (error) {
+        showAlert('浏览器无法自动复制，请手动选择 Token 文本复制', 'error');
+      }
+    });
+    loadTokens();
+  </script>
+</body>
+</html>

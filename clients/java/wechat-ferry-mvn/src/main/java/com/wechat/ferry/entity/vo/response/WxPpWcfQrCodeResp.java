@@ -2,8 +2,8 @@ package com.wechat.ferry.entity.vo.response;
 
 import io.swagger.annotations.ApiModel;
 import io.swagger.annotations.ApiModelProperty;
-import lombok.AllArgsConstructor;
 import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * 请求出参-获取登录二维码地址
@@ -13,7 +13,7 @@ import lombok.Data;
  */
 @Data
 @ApiModel(value = "WxPpWcfQrCodeResp", description = "WCF消息类型登录二维码返回参数结构体")
-@AllArgsConstructor
+@NoArgsConstructor
 public class WxPpWcfQrCodeResp {
 
     /**
@@ -27,5 +27,22 @@ public class WxPpWcfQrCodeResp {
      */
     @ApiModelProperty(value = "错误消息")
     private String msg;
+
+    /**
+     * v1 登录窗口图片的服务端文件标识。旧协议返回时为空。
+     */
+    @ApiModelProperty(value = "登录窗口图片文件标识")
+    private String fileId;
+
+    @ApiModelProperty(value = "登录窗口图片类型")
+    private String mimeType;
+
+    @ApiModelProperty(value = "登录窗口图片过期时间")
+    private String expiresAt;
+
+    public WxPpWcfQrCodeResp(String qrCodeUrl, String msg) {
+        this.qrCodeUrl = qrCodeUrl;
+        this.msg = msg;
+    }
 
 }

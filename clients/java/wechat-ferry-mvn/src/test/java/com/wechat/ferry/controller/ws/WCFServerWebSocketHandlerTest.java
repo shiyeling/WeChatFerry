@@ -2,6 +2,7 @@ package com.wechat.ferry.controller.ws;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.wechat.ferry.control.connection.RobotControlConnectionRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -26,12 +27,35 @@ class WCFServerWebSocketHandlerTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
     private WebSocketSessionManager sessionManager;
+    private RobotControlConnectionRegistry controlConnectionRegistry;
     private WCFServerWebSocketHandler handler;
 
     @BeforeEach
     void setUp() {
         sessionManager = new WebSocketSessionManager();
-        handler = new WCFServerWebSocketHandler(sessionManager);
+        controlConnectionRegistry = new RobotControlConnectionRegistry();
+        handler = new WCFServerWebSocketHandler(sessionManager, controlConnectionRegistry);
+    }
+
+    @Test
+    void rejectsLegacySessionWhenV1ConnectionOwnsToken() throws Exception {
+        WebSocketSession v1Session = mock(WebSocketSession.class);
+        when(v1Session.getId()).thenReturn("v1-session");
+        when(v1Session.isOpen()).thenReturn(true);
+        com.wechat.ferry.control.connection.RobotControlConnection connection =
+            controlConnectionRegistry.registerNewConnection(v1Session);
+        connection.markAuthenticated("robot-1", "token-a", "wx-robot-client", "2.0.0",
+            "10000000-0000-4000-8000-000000000002", "10000000-0000-4000-8000-000000000003",
+            "win32", "x64", System.currentTimeMillis());
+        controlConnectionRegistry.markAuthenticated(connection);
+        controlConnectionRegistry.markReady(connection, java.util.Collections.emptySet(),
+            java.util.Collections.emptySet(), "nng-pair1");
+        WebSocketSession legacySession = mockSession("legacy-session", "token-a");
+
+        handler.afterConnectionEstablished(legacySession);
+
+        verify(legacySession).close(WebSocketSessionManager.V1_CONNECTION_REGISTERED);
+        assertThat(sessionManager.getRobotStatusByToken("token-a").isClientOnline()).isFalse();
     }
 
     @Test

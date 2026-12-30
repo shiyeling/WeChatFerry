@@ -11,11 +11,11 @@
 
 | 名称              | 版本        | 备注 |
 |-----------------|-----------|----|
-| JDK             | 1.8+      | √  |
+| JDK             | 11+       | √  |
 | Maven           | 3.8+      | √  |
-| 微信客户端           | 3.9.12.17 | √  |
+| 微信客户端           | 3.9.12.51 | 登录控制接口适用版本 |
 | WeChatFerry-SDK | 39.4.2    | √  |
-| MySQL           | 8.0+      | 备用 |
+| MongoDB         | 4.4+      | Token 管理 |
 
 ### 下载文件
 
@@ -61,9 +61,25 @@ wechat:
     socket-port: 10086
 ```
 
-### 数据库修改-目前未使用
+### MongoDB 与 Token 管理
 
-为了更好的拓展应用，本客户端后续将采用mysql数据库，请自行安装mysql数据库
+Token 数据存储在 MongoDB 的 `robot_tokens` 集合中，连接参数使用 Spring Boot 标准配置项：
+
+```yaml
+spring:
+  data:
+    mongodb:
+      uri: mongodb://localhost:27017/wechat-ferry
+      database: wechat-ferry
+```
+
+生产环境可以在配置文件、环境变量或启动参数中覆盖这两个配置，例如：
+
+```bash
+java -jar wechat-ferry-mvn-39.2.4.jar \
+  --spring.data.mongodb.uri=mongodb://user:password@host:27017/wechat-ferry \
+  --spring.data.mongodb.database=wechat-ferry
+```
 
 ### 编译运行
 
@@ -76,6 +92,37 @@ wechat:
 启动后springboot自身的端口为 9201 socket的端口为 10086
 
 swagger地址：http://localhost:9201/swagger-ui/index.html
+
+机器人状态页面：http://localhost:9201/robot-status
+
+Token 管理页面：http://localhost:9201/token-management
+
+v1 扩展消息、登录控制与登录窗口图片的平台调用方式见 `docs/v1-platform-api.md`。
+
+### Docker 部署
+
+部署脚本：`docker_build_deploy.sh`。默认使用 `TEST` profile；当前 TEST 与生产环境使用相同参数，后续可分别调整：
+
+```bash
+./docker_build_deploy.sh -p PROD
+./docker_build_deploy.sh -p TEST
+```
+
+脚本按 7 个步骤执行 Maven 构建、Docker 构建、镜像保存、上传、远程加载、停止旧服务和启动验证。每一步成功后会保存恢复点，任一步骤失败后可直接重新运行脚本自动续执行，也可以指定步骤：
+
+```bash
+./docker_build_deploy.sh -p PROD          # 自动从上次失败步骤继续
+./docker_build_deploy.sh -p PROD -r 5     # 从第 5 步开始
+./docker_build_deploy.sh -p PROD -c       # 清理恢复点，从第 1 步重新开始
+```
+
+远程加载新镜像前会保留 `wechat-ferry-proxy:rollback` 镜像；如果新服务启动或运行状态检查失败，脚本会自动恢复上一版本。部署目标也可以通过环境变量临时覆盖：
+
+```bash
+WCF_DEPLOY_REMOTE_SERVER=root@example.com \
+WCF_DEPLOY_COMPOSE_FILE=/home/wcf/docker-compose.yml \
+./docker_build_deploy.sh -p TEST
+```
 
 ## 参与开发
 
@@ -100,7 +147,7 @@ wechat-ferry-mvn
 ├─dll                                       核心dll
 │  ├─sdk.dll                                sdk文件
 │  └─readme.txt                             本目录说明文件
-│ 
+│
 ├─src                                       源
 │  ├─main                                   重启命令
 │  │  ├─java(com.wechat.ferry)              java代码目录
@@ -129,10 +176,10 @@ wechat-ferry-mvn
 │  │  │  ├─win32-x86-64                     依赖程序
 │  │  │  ├─application.yml                  本程序主配置文件
 │  │  │  └─logback-spring.xml               日志配置文件
-│ 
+│
 ├─pom.xml                                   POM文件
 ├─README.MD                                 说明文件
-│   
+│
 
 ```
 
@@ -144,7 +191,7 @@ wechat-ferry-mvn
 
 本程序内置参数统一前缀：wechat.ferry 所有自定义本服务的参数请都放置在此前缀下，如：
 
-```ymal
+```yaml
 wechat:
   ferry:
     # DLL文件位置

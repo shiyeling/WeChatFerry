@@ -34,6 +34,11 @@ public class RobotStatusView {
      */
     private boolean wxOnline;
 
+    /**
+     * 登录页面模式；旧客户端未提供时为空。
+     */
+    private String loginMode;
+
     private String wxStartError;
     private String weChatUid;
     private String weChatNickname;

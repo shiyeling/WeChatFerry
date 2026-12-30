@@ -1,5 +1,7 @@
 package com.wechat.ferry.controller.ws;
 
+import com.wechat.ferry.service.RobotTokenService;
+import com.wechat.ferry.control.connection.RobotControlConnectionRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
 import org.springframework.http.HttpStatus;
@@ -30,6 +32,15 @@ public class AuthHandshakeInterceptor implements HandshakeInterceptor {
 
     public static final String CLIENT_TOKEN = "CLIENT_TOKEN";
 
+    private final RobotTokenService robotTokenService;
+    private final RobotControlConnectionRegistry controlConnectionRegistry;
+
+    public AuthHandshakeInterceptor(RobotTokenService robotTokenService,
+                                    RobotControlConnectionRegistry controlConnectionRegistry) {
+        this.robotTokenService = robotTokenService;
+        this.controlConnectionRegistry = controlConnectionRegistry;
+    }
+
     @Override
     public boolean beforeHandshake(ServerHttpRequest request,
                                    ServerHttpResponse response,
@@ -38,16 +49,23 @@ public class AuthHandshakeInterceptor implements HandshakeInterceptor {
 
         ServletServerHttpRequest servletRequest = (ServletServerHttpRequest) request;
         HttpServletRequest httpRequest = servletRequest.getServletRequest();
-        String queryString = httpRequest.getQueryString();
-        log.info("Got query string {}", queryString);
         String token = httpRequest.getParameter("token");
-        log.info("Got token {}", token);
-        if (StringUtils.isNotBlank(token)) {
-            attributes.put(CLIENT_TOKEN, token);
-            return true;
-        } else {
+        if (StringUtils.isBlank(token)) {
             return false;
         }
+        if (!robotTokenService.isTokenAcceptable(token)) {
+            log.warn("Rejected WebSocket handshake for disabled or expired token {}", RobotTokenService.maskToken(token));
+            return false;
+        }
+        if (controlConnectionRegistry.getActiveReadyConnectionByToken(token) != null) {
+            response.setStatusCode(HttpStatus.CONFLICT);
+            log.info("Rejected legacy WebSocket handshake because v1 connection owns token {}",
+                RobotTokenService.maskToken(token));
+            return false;
+        }
+        attributes.put(CLIENT_TOKEN, token);
+        log.info("Accepting WebSocket handshake for token {}", RobotTokenService.maskToken(token));
+        return true;
     }
 
 

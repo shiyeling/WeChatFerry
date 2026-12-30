@@ -10,6 +10,12 @@ spring:
   application:
     # 应用名
     name: wechat-ferry
+  # Token 数据存储。可使用 SPRING_DATA_MONGODB_URI、SPRING_DATA_MONGODB_DATABASE
+  # 或 --spring.data.mongodb.uri、--spring.data.mongodb.database 覆盖。
+  data:
+    mongodb:
+      uri: 'mongodb://wzkj:Wzkj2026@aiserver.weizhukeji.net:20017/wzkj?replicaSet=rs0&authSource=wzkj'
+      database: wzkj
   # swagger适配
   mvc:
     pathmatch:
@@ -18,7 +24,7 @@ spring:
   thymeleaf:
     mode: HTML
     cache: false
-    prefix: classpath:/templates
+    prefix: classpath:/templates/
   servlet:
     multipart:
       max-file-size: 128MB

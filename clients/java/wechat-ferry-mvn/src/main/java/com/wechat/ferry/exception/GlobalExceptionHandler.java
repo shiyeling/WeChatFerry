@@ -5,12 +5,14 @@ import java.text.MessageFormat;
 import javax.servlet.http.HttpServletRequest;
 
 import org.springframework.core.annotation.Order;
+import org.springframework.dao.DataAccessException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import com.wechat.ferry.entity.TResponse;
 import com.wechat.ferry.enums.ResponseCodeEnum;
+import com.wechat.ferry.control.command.ControlCommandException;
 
 import lombok.extern.slf4j.Slf4j;
 
@@ -37,8 +39,6 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public TResponse<Object> handleException(Exception e) {
         log.error("全局异常信息 ex={}", e.getMessage(), e);
-        // 打印堆栈信息
-//        e.printStackTrace();
         String message = ResponseCodeEnum.FAILED.getMsg() + "：" + e.getMessage();
         return new TResponse<>(ResponseCodeEnum.FAILED, message);
     }
@@ -73,7 +73,24 @@ public class GlobalExceptionHandler {
         log.error("[业务处理异常]:{}", e.getMessage(), e);
         // 获取错误码
         String message = MessageFormat.format(e.getMessage(), e.getArg());
-        return new TResponse<>(ResponseCodeEnum.FAILED, message);
+        return new TResponse<>(e.getResponse(), message);
+    }
+
+    @ExceptionHandler(DataAccessException.class)
+    public TResponse<Object> handleDataAccessException(DataAccessException e) {
+        log.error("[数据存储访问异常]:{}", e.getMessage());
+        return TResponse.fail("MongoDB 暂时不可用，请检查 spring.data.mongodb 连接配置");
+    }
+
+    @ExceptionHandler(ControlCommandException.class)
+    public TResponse<Object> handleControlCommandException(ControlCommandException e) {
+        log.warn("[控制命令异常]: code={}, message={}, retryable={}", e.getCode(), e.getMessage(), e.isRetryable());
+        TResponse<Object> response = new TResponse<>(
+            e.isRetryable() ? ResponseCodeEnum.FAILED : ResponseCodeEnum.PARAM_ERROR,
+            e.getMessage()
+        );
+        response.setCode(e.getCode());
+        return response;
     }
 
 }
