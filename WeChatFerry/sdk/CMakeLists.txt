@@ -7,6 +7,12 @@ add_library(sdk SHARED
   dllmain.cpp
   injector.cpp
   injector.h
+  login_control.cpp
+  login_control.h
+  login_screenshot.cpp
+  login_screenshot.h
+  login_window.cpp
+  login_window.h
   sdk.cpp
   sdk.h
   sdk.def
@@ -17,6 +23,12 @@ add_library(sdk SHARED
 )
 
 target_link_libraries(sdk PRIVATE
+  gdiplus
+  user32
+  ole32
+  crypt32
+  oleacc
+  oleaut32
   version
   shlwapi
   spdlog::spdlog

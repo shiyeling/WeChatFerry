@@ -348,7 +348,7 @@ std::string get_login_url()
     } else {
         uri = std::string(*(char **)(addr), len);
     }
-    LOG_ERROR("获取二维码成功: {}", uri);
+    LOG_INFO("登录二维码已更新");
 
     return "http://weixin.qq.com/x/" + uri;
 }
